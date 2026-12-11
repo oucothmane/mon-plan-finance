@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Mon Plan Finance — Suivi simple et élégant de mes dépenses, de mon budget et de mon épargne.">
+  <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Plan Finance">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=14">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=14">
+  <title>Mon Plan Finance</title>
+  <script>try{var t=localStorage.getItem('mon_plan_finance_apparence');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app" id="app">
+  <!-- EN-TÊTE iOS LARGE TITLE GLASS -->
+  <header class="top" id="topHeader">
+    <div class="wrap">
+      <div class="top-bar">
+        <div class="top-title">
+          <div class="date" id="date"></div>
+          <h1 id="screenTitle">Mes dépenses</h1>
+        </div>
+        <button type="button" class="menu-btn" id="menuBtn" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="appMenu">
+          <svg class="ic" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MENU CONTEXTUEL iOS GLASS -->
+  <div class="menu-wrap" id="appMenu" hidden>
+    <button type="button" class="menu-backdrop" id="menuBackdrop" aria-label="Fermer le menu"></button>
+    <nav class="menu-sheet" aria-label="Menu principal">
+      <div class="menu-theme">
+        <span class="menu-theme-lab">Apparence</span>
+        <div class="seg three seg-sm" role="group" aria-label="Thème rapide">
+          <button type="button" data-look="auto" aria-pressed="true">Auto</button>
+          <button type="button" data-look="light" aria-pressed="false">Clair</button>
+          <button type="button" data-look="dark" aria-pressed="false">Sombre</button>
+        </div>
+      </div>
+
+      <div class="menu-sep" role="separator"></div>
+
+      <button type="button" class="menu-item" id="menuExportBtn">
+        <span class="menu-ic">
+          <svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3v12"/>
+            <path d="M7 10l5 5 5-5"/>
+            <path d="M5 19h14"/>
+          </svg>
+        </span>
+        <span class="menu-txt"><strong>Exporter</strong><small id="bkHint">Sauvegarde JSON</small></span>
+      </button>
+
+      <button type="button" class="menu-item" id="menuImportBtn">
+        <span class="menu-ic">
+          <svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 15V3"/>
+            <path d="M7 8l5-5 5 5"/>
+            <path d="M5 19h14"/>
+          </svg>
+        </span>
+        <span class="menu-txt"><strong>Importer</strong><small>Charger une sauvegarde</small></span>
+      </button>
+
+      <div class="menu-sep" role="separator"></div>
+
+      <button type="button" class="menu-item is-danger" id="resetBtn">
+        <span class="menu-ic">
+          <svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+        </span>
+        <span class="menu-txt"><strong>Réinitialiser</strong><small>Valeurs de départ</small></span>
+      </button>
+    </nav>
+  </div>
+
+  <main class="wrap">
+    <!-- ==================================================================
+         ONGLET 1 : DÉPENSES (Carte Wallet + Ajout 1-tap + Postes)
+         ================================================================== -->
+    <section class="view" id="view-mois" aria-label="Dépenses du mois">
+
+      <!-- Bannière de nouveau mois -->
+      <section class="card panel month-banner" id="monthBanner" hidden>
+        <div class="month-banner-head">
+          <span class="month-banner-ic" aria-hidden="true">
+            <svg class="ic" width="18" height="18" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+          </span>
+          <div>
+            <h2 id="monthTitle"></h2>
+            <p class="hint">Veux-tu repartir à zéro pour ce nouveau mois ?</p>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn" data-month="reset">Remettre à zéro</button>
+          <button type="button" class="ghost-btn" data-month="keep">Garder</button>
+        </div>
+      </section>
+
+      <!-- Carte signature Apple Wallet : Reste à dépenser -->
+      <section class="wallet-card hero-card" id="heroCard" aria-label="Reste à dépenser">
+        <div class="wallet-top">
+          <span class="hero-label" id="leftLab">Reste à dépenser</span>
+          <div class="wallet-controls">
+            <span class="wallet-pill" id="dayPill"></span>
+            <button type="button" class="start-btn" id="startCycleBtn" aria-label="Démarrer le compteur à réception du salaire">
+              <svg class="ic" width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z" fill="currentColor" stroke="none"/></svg>
+              <span>Cycle J1</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="wallet-center">
+          <div class="wallet-amount-wrap">
+            <div class="big" id="leftBig"></div>
+            <p class="hero-sub" id="allLine" hidden></p>
+          </div>
+          <div class="wallet-ring-wrap" aria-hidden="true">
+            <svg class="ring" viewBox="0 0 64 64">
+              <circle class="ring-bg" cx="32" cy="32" r="26"/>
+              <circle class="ring-fg" id="financeRing" cx="32" cy="32" r="26"/>
+            </svg>
+            <span class="ring-pct" id="ringPct">0%</span>
+          </div>
+        </div>
+
+        <div class="wallet-metrics" id="walletMetrics">
+          <div class="w-metric">
+            <span class="w-metric-lab">Dépensé</span>
+            <strong class="w-metric-val" id="heroSpent">0 €</strong>
+          </div>
+          <div class="w-metric">
+            <span class="w-metric-lab">Par jour</span>
+            <strong class="w-metric-val" id="heroDaily">—</strong>
+          </div>
+          <button type="button" class="w-metric w-metric-btn" id="overdraftToggle" aria-expanded="false" aria-controls="overdraftEdit">
+            <span class="w-metric-lab" id="overdraftLab">Découvert</span>
+            <strong class="w-metric-val" id="overdraftVal">0 €</strong>
+          </button>
+        </div>
+
+        <div class="overdraft-wrap" id="overdraftWrap" hidden>
+          <form class="overdraft-edit" id="overdraftEdit" hidden>
+            <label for="overdraftIn">Montant du découvert (déduit du reste à dépenser)</label>
+            <div class="overdraft-controls">
+              <span class="amt">
+                <input type="text" inputmode="decimal" autocomplete="off" id="overdraftIn" placeholder="0" aria-label="Montant du découvert en euros">
+                <span>€</span>
+              </span>
+              <button type="submit" class="btn">Valider</button>
+              <button type="button" class="ghost-btn" id="overdraftZeroBtn">0 €</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="wallet-meter-wrap">
+          <span class="meter" id="allMeter"><i></i><u></u></span>
+        </div>
+      </section>
+
+      <!-- Saisie rapide style Apple Cash -->
+      <section class="card panel quick-card" id="addCard" aria-label="Noter une dépense">
+        <form id="addForm" class="quick-box">
+          <div class="add-amt">
+            <input type="text" inputmode="decimal" autocomplete="off" id="addAmt" placeholder="0" aria-label="Montant en euros">
+            <span class="add-curr">€</span>
+            <button type="button" class="clear-amt-btn" id="clearAmtBtn" aria-label="Effacer le montant" hidden>
+              <svg class="ic" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+          <div class="quick-amts" role="group" aria-label="Montants rapides">
+            <button type="button" class="qamt-btn" data-qamt="5">+5 €</button>
+            <button type="button" class="qamt-btn" data-qamt="10">+10 €</button>
+            <button type="button" class="qamt-btn" data-qamt="20">+20 €</button>
+            <button type="button" class="qamt-btn" data-qamt="50">+50 €</button>
+          </div>
+          <input type="text" class="add-note" autocomplete="off" id="addNote" placeholder="Ajouter une note (optionnel)…" aria-label="Note facultative">
+        </form>
+
+        <div class="chips-section">
+          <span class="chips-caption">Toucher un poste pour enregistrer</span>
+          <div class="chips" id="addChips" role="group" aria-label="Choisir le poste"></div>
+        </div>
+        <p class="hint is-err" id="addHint" hidden></p>
+        <div class="undo" id="undoRow" hidden>
+          <span id="undoText"></span>
+          <button type="button" class="link-btn" id="undoBtn">Annuler</button>
+        </div>
+      </section>
+
+      <!-- Jauges par poste du quotidien -->
+      <p class="sec-label" id="linesLabel">Postes du quotidien</p>
+      <div class="card list-card" id="lines"></div>
+
+      <!-- Historique de la période -->
+      <details class="card fold" id="monthLogCard" hidden>
+        <summary>
+          <span>Historique</span>
+          <span class="fold-right">
+            <span class="fold-meta" id="logCount"></span>
+            <svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </span>
+        </summary>
+        <div class="fold-body">
+          <div class="log-filters" id="logFilters" role="group" aria-label="Filtrer par poste" hidden></div>
+          <p class="hint log-filter-sub" id="logFilterSub" hidden></p>
+          <div class="log-list" id="monthLogList"></div>
+          <button type="button" class="ghost-btn is-bad" id="newMonthBtn">Archiver et remettre à zéro</button>
+        </div>
+      </details>
+
+      <!-- Archives des mois précédents -->
+      <details class="card fold" id="archivesCard" hidden>
+        <summary>
+          <span>Mois précédents</span>
+          <span class="fold-right">
+            <span class="fold-meta" id="archivesCount"></span>
+            <svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </span>
+        </summary>
+        <div class="fold-body">
+          <div class="arch-list" id="archivesList"></div>
+          <button type="button" class="ghost-btn is-bad" id="clearArchivesBtn" hidden>Effacer toutes les archives</button>
+        </div>
+      </details>
+    </section>
+
+    <!-- ==================================================================
+         ONGLET 2 : BUDGET (Entrées − Sorties = 0 €, Quotidien, Fixes, Revenus)
+         ================================================================== -->
+    <section class="view" id="view-budget" aria-label="Mon budget mensuel" hidden>
+
+      <!-- Carte résumé allocation -->
+      <section class="card summary-card" aria-label="Résumé du budget">
+        <div class="summary-strip">
+          <div class="strip-col">
+            <span>Entrées</span>
+            <b id="b-in"></b>
+          </div>
+          <div class="strip-sep">−</div>
+          <div class="strip-col">
+            <span>Sorties</span>
+            <b id="b-out"></b>
+          </div>
+          <div class="strip-sep">=</div>
+          <div class="strip-col is-right">
+            <span>Balance</span>
+            <b id="b-bal" class="pos"></b>
+          </div>
+        </div>
+        <div class="budget-bar" id="budgetBar" aria-hidden="true">
+          <span id="barFix" class="bseg-fix"></span>
+          <span id="barSav" class="bseg-sav"></span>
+          <span id="barVar" class="bseg-var"></span>
+        </div>
+        <div class="budget-legend" id="budgetLegend"></div>
+      </section>
+
+      <details class="card panel budget-fold" open aria-label="Dépenses du quotidien">
+        <summary class="panel-head">
+          <div>
+            <h2>Dépenses du quotidien</h2>
+            <p class="hint">Suivies au jour le jour</p>
+          </div>
+          <span class="fold-right">
+            <span class="badge" id="varTotal"></span>
+            <svg class="ic budget-chev" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </span>
+        </summary>
+        <div class="budget-fold-body">
+          <div class="item-list" id="dailyExpensesList"></div>
+          <form class="add-row" id="varExpForm">
+            <input class="name-in" type="text" id="v-n" placeholder="Nouveau poste" autocomplete="off" required aria-label="Nom du poste quotidien">
+            <span class="amt"><input type="text" inputmode="decimal" autocomplete="off" id="v-a" placeholder="0" required aria-label="Budget mensuel"><span>€</span></span>
+            <button class="add-btn" aria-label="Ajouter">
+              <svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+          </form>
+        </div>
+      </details>
+
+      <details class="card panel budget-fold" open aria-label="Charges fixes">
+        <summary class="panel-head">
+          <div>
+            <h2>Charges fixes</h2>
+            <p class="hint">Logement, abonnements, assurances, crédit…</p>
+          </div>
+          <span class="fold-right">
+            <span class="badge is-muted" id="fixTotal"></span>
+            <svg class="ic budget-chev" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </span>
+        </summary>
+        <div class="budget-fold-body">
+          <div class="fix-groups" id="fixedExpensesList"></div>
+          <form class="add-fix-form" id="fixExpForm">
+            <div class="fix-group-chips" id="fixGroupChips" role="group" aria-label="Choisir la mini-section"></div>
+            <div class="add-fix-fields">
+              <input class="name-in" type="text" id="f-n" placeholder="Nouvelle charge" autocomplete="off" required aria-label="Nom de la charge fixe">
+              <span class="amt"><input type="text" inputmode="decimal" autocomplete="off" id="f-a" placeholder="0" required aria-label="Montant mensuel"><span>€</span></span>
+              <button class="add-btn" aria-label="Ajouter">
+                <svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              </button>
+            </div>
+          </form>
+        </div>
+      </details>
+
+      <details class="card panel budget-fold" open aria-label="Épargne">
+        <summary class="panel-head">
+          <div>
+            <h2>Épargne</h2>
+            <p class="hint">Mis de côté chaque mois</p>
+          </div>
+          <span class="fold-right">
+            <span class="badge" id="savTotal"></span>
+            <svg class="ic budget-chev" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </span>
+        </summary>
+        <div class="budget-fold-body">
+          <div class="item-list" id="savingsExpensesList"></div>
+          <form class="add-row" id="savExpForm">
+            <input class="name-in" type="text" id="s-n" placeholder="Nouvelle épargne" autocomplete="off" required aria-label="Nom du poste d'épargne">
+            <span class="amt"><input type="text" inputmode="decimal" autocomplete="off" id="s-a" placeholder="0" required aria-label="Montant mensuel"><span>€</span></span>
+            <button class="add-btn" aria-label="Ajouter">
+              <svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+          </form>
+        </div>
+      </details>
+
+      <details class="card panel budget-fold" open aria-label="Revenus">
+        <summary class="panel-head">
+          <div>
+            <h2>Revenus</h2>
+            <p class="hint">Entrées mensuelles</p>
+          </div>
+          <span class="fold-right">
+            <span class="badge is-muted" id="incTotal"></span>
+            <svg class="ic budget-chev" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </span>
+        </summary>
+        <div class="budget-fold-body">
+          <div class="item-list" id="incomes"></div>
+          <form class="add-row" id="incForm">
+            <input class="name-in" type="text" id="i-n" placeholder="Nouveau revenu" autocomplete="off" required aria-label="Nom du revenu">
+            <span class="amt"><input type="text" inputmode="decimal" autocomplete="off" id="i-a" placeholder="0" required aria-label="Montant mensuel"><span>€</span></span>
+            <button class="add-btn" aria-label="Ajouter">
+              <svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+          </form>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <input type="file" id="imp" accept=".json,application/json" hidden>
+
+  <!-- FEUILLE DE CONFIRMATION iOS -->
+  <div class="sheet-wrap" id="confirmSheet" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" hidden>
+    <button type="button" class="sheet-scrim" id="confirmScrim" aria-label="Annuler"></button>
+    <div class="sheet-box">
+      <div class="sheet-grabber" aria-hidden="true"></div>
+      <h2 class="sheet-title" id="confirmTitle"></h2>
+      <p class="sheet-msg" id="confirmMsg"></p>
+      <div class="sheet-actions">
+        <button type="button" class="btn" id="confirmOkBtn">Confirmer</button>
+        <button type="button" class="ghost-btn" id="confirmCancelBtn">Annuler</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST DISCRET -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- BARRE D'ONGLETS FLOTTANTE iOS LIQUID GLASS -->
+  <nav class="tabs" aria-label="Navigation">
+    <div class="wrap">
+      <button type="button" class="tab" data-tab="mois" aria-current="page">
+        <span class="tab-ic">
+          <svg class="ic" width="21" height="21" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="2.5" y="5.5" width="19" height="13.5" rx="3"/>
+            <path d="M2.5 10h19"/>
+            <circle cx="16.5" cy="14.5" r="1.2" fill="currentColor" stroke="none"/>
+          </svg>
+        </span>
+        Dépenses
+      </button>
+
+      <button type="button" class="tab" data-tab="budget">
+        <span class="tab-ic">
+          <svg class="ic" width="21" height="21" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 19h16"/>
+            <rect x="5.5" y="11" width="3" height="8" rx="1"/>
+            <rect x="10.5" y="6" width="3" height="13" rx="1"/>
+            <rect x="15.5" y="9" width="3" height="10" rx="1"/>
+          </svg>
+        </span>
+        Budget
+      </button>
+    </div>
+  </nav>
+</div>
+
+<script src="app.js"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    var hadSW = !!navigator.serviceWorker.controller, reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!hadSW || reloaded) return;
+      reloaded = true;
+      location.reload();
+    });
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function (reg) {
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') reg.update().catch(function () {});
+      });
+    }).catch(function () {});
+  });
+}
+</script>
+</body>
+</html>
