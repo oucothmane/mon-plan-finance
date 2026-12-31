@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Mon Plan Finance — Suivi simple et élégant de mes dépenses, de mon budget et de mon épargne.">
+  <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Plan Finance">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=14">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=14">
+  <title>Mon Plan Finance</title>
+  <script>try{var t=localStorage.getItem('mon_plan_finance_apparence');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app" id="app">
+  <!-- EN-TÊTE iOS COMPACT -->
+  <header class="top" id="topHeader">
+    <div class="wrap top-bar">
+      <div class="top-title">
+        <div class="top-sub" id="date"></div>
+        <h1 id="screenTitle">Dépenses</h1>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="icon-btn" id="menuBtn" aria-label="Ouvrir les réglages" aria-expanded="false" aria-controls="settingsSheet">
+          <svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="5.5" cy="12" r="1.4" fill="currentColor" stroke="none"/>
+            <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/>
+            <circle cx="18.5" cy="12" r="1.4" fill="currentColor" stroke="none"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- ==================================================================
+         ONGLET 1 : DÉPENSES (Apple Card + Enveloppes visibles immédiatement)
+         ================================================================== -->
+    <section class="view" id="view-mois" aria-label="Dépenses du mois">
+      <section class="card month-banner" id="monthBanner" hidden>
+        <div>
+          <h2 id="monthTitle"></h2>
+          <p class="section-sub">Veux-tu repartir à zéro pour ce nouveau mois ?</p>
+        </div>
+        <div class="banner-actions">
+          <button type="button" class="btn" data-month="reset">Remettre à zéro</button>
+          <button type="button" class="ghost-btn" data-month="keep">Garder</button>
+        </div>
+      </section>
+
+      <!-- Carte Apple Card -->
+      <section class="hero-card" id="heroCard" aria-label="Reste à dépenser">
+        <div class="hero-top">
+          <span class="hero-label" id="leftLab">Reste à dépenser</span>
+          <div class="hero-pills">
+            <span class="cycle-pill" id="dayPill"></span>
+            <button type="button" class="cycle-btn" id="startCycleBtn" aria-label="Démarrer un nouveau cycle salaire">
+              <svg class="ic" width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z" fill="currentColor" stroke="none"/></svg>
+              <span>Cycle</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="hero-center">
+          <div class="hero-amount-wrap">
+            <div class="hero-big" id="leftBig"></div>
+            <p class="hero-sub" id="allLine" hidden></p>
+          </div>
+          <div class="ring-wrap" aria-hidden="true">
+            <svg viewBox="0 0 64 64">
+              <circle class="ring-bg" cx="32" cy="32" r="26"/>
+              <circle class="ring-fg" id="financeRing" cx="32" cy="32" r="26"/>
+            </svg>
+            <span class="ring-pct" id="ringPct">0%</span>
+          </div>
+        </div>
+
+        <div class="meter-wrap">
+          <span class="meter" id="allMeter"><i></i><u></u></span>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric-tile">
+            <span class="metric-lab">Par jour</span>
+            <strong class="metric-val" id="heroDaily">—</strong>
+          </div>
+          <div class="metric-tile">
+            <span class="metric-lab">Dépensé</span>
+            <strong class="metric-val" id="heroSpent">0 €</strong>
+          </div>
+          <button type="button" class="metric-tile is-btn" id="overdraftBtn" aria-label="Modifier le découvert">
+            <span class="metric-lab">Découvert</span>
+            <strong class="metric-val" id="overdraftVal">0 €</strong>
+          </button>
+        </div>
+      </section>
+
+      <!-- Postes du quotidien (toujours visibles dès l'ouverture) -->
+      <div class="section-head" id="linesHead">
+        <h2>Enveloppes</h2>
+      </div>
+      <div class="envelopes-list" id="lines"></div>
+
+      <!-- État vide si aucun poste quotidien -->
+      <div class="empty-state" id="noEnvelopesState" hidden>
+        <h3>Aucune enveloppe configurée</h3>
+        <p>Ajoute un poste quotidien dans l’onglet Budget pour suivre tes dépenses.</p>
+        <button type="button" class="btn" data-tab="budget">Ouvrir Budget</button>
+      </div>
+
+      <!-- Dernières dépenses (aperçu compact des 3 dernières ops) -->
+      <section class="section-block" id="recentOpsCard" hidden>
+        <div class="section-head">
+          <h2>Dernières dépenses</h2>
+          <button type="button" class="link-btn" data-tab="historique">Tout voir ›</button>
+        </div>
+        <div class="card grouped-card" id="recentOpsList"></div>
+      </section>
+    </section>
+
+    <!-- ==================================================================
+         ONGLET 2 : HISTORIQUE (En cours | Archives)
+         ================================================================== -->
+    <section class="view" id="view-historique" aria-label="Historique et archives" hidden>
+      <div class="seg" role="group" aria-label="Vue historique">
+        <button type="button" data-hist-tab="current" aria-pressed="true">En cours</button>
+        <button type="button" data-hist-tab="archives" aria-pressed="false" id="histArchivesTabBtn">Archives</button>
+      </div>
+
+      <!-- Sous-vue En cours -->
+      <div class="view" id="histCurrentPane">
+        <section class="card summary-panel">
+          <div class="summary-panel-row">
+            <div>
+              <span class="sec-label-sm">Période en cours</span>
+              <strong class="summary-big" id="histTotalVal">0 €</strong>
+            </div>
+            <span class="status-pill" id="logCount">0 opération</span>
+          </div>
+          <button type="button" class="ghost-btn is-danger" id="newMonthBtn" hidden>Archiver et repartir à zéro</button>
+        </section>
+
+        <div class="pill-rail" id="logFilters" role="group" aria-label="Filtrer par poste" hidden></div>
+        <p class="section-sub" id="logFilterSub" hidden></p>
+
+        <div id="monthLogList"></div>
+      </div>
+
+      <!-- Sous-vue Archives -->
+      <div class="view" id="histArchivesPane" hidden>
+        <div id="archivesList"></div>
+        <button type="button" class="ghost-btn is-danger" id="clearArchivesBtn" hidden>Effacer toutes les archives</button>
+      </div>
+    </section>
+
+    <!-- ==================================================================
+         ONGLET 3 : BUDGET (Lecture seule + Édition en Bottom Sheet)
+         ================================================================== -->
+    <section class="view" id="view-budget" aria-label="Mon budget mensuel" hidden>
+      <section class="card balance-card" aria-label="Équilibre du budget">
+        <div class="balance-strip">
+          <div class="bal-col">
+            <span>Entrées</span>
+            <strong id="b-in">0 €</strong>
+          </div>
+          <span class="bal-op">−</span>
+          <div class="bal-col">
+            <span>Sorties</span>
+            <strong id="b-out">0 €</strong>
+          </div>
+          <span class="bal-op">=</span>
+          <div class="bal-col is-right">
+            <span>Balance</span>
+            <strong id="b-bal" class="pos">0 €</strong>
+          </div>
+        </div>
+        <p class="bal-hint" id="b-balHint"></p>
+        <div class="budget-bar" id="budgetBar" aria-hidden="true">
+          <span id="barFix" class="bseg-fix"></span>
+          <span id="barSav" class="bseg-sav"></span>
+          <span id="barVar" class="bseg-var"></span>
+        </div>
+        <div class="budget-legend" id="budgetLegend"></div>
+      </section>
+
+      <div class="budget-toolbar">
+        <div class="pill-rail" id="budgetFilterRail" role="group" aria-label="Section du budget">
+          <button type="button" class="ctx-pill is-selected" data-bfilter="all" aria-pressed="true">Tout</button>
+          <button type="button" class="ctx-pill" data-bfilter="daily" aria-pressed="false">Quotidien</button>
+          <button type="button" class="ctx-pill" data-bfilter="fixed" aria-pressed="false">Fixes</button>
+          <button type="button" class="ctx-pill" data-bfilter="savings" aria-pressed="false">Épargne</button>
+          <button type="button" class="ctx-pill" data-bfilter="income" aria-pressed="false">Revenus</button>
+        </div>
+      </div>
+
+      <div id="budgetSections"></div>
+    </section>
+  </main>
+
+  <input type="file" id="imp" accept=".json,application/json" hidden>
+
+  <!-- DOCK FLOTTANT LIQUID GLASS (3 ONGLETS + BOUTON + EXPRESS) -->
+  <div class="dock-wrap">
+    <div class="dock-row">
+      <nav class="dock" aria-label="Navigation principale">
+        <button type="button" class="tab" data-tab="mois" aria-current="page">
+          <svg class="ic" width="21" height="21" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="2.5" y="5.5" width="19" height="13.5" rx="3"/>
+            <path d="M2.5 10h19"/>
+            <circle cx="16.5" cy="14.5" r="1.2" fill="currentColor" stroke="none"/>
+          </svg>
+          <span>Dépenses</span>
+        </button>
+
+        <button type="button" class="tab" data-tab="historique">
+          <svg class="ic" width="21" height="21" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 7v5l3.5 2"/>
+          </svg>
+          <span>Historique</span>
+        </button>
+
+        <button type="button" class="tab" data-tab="budget">
+          <svg class="ic" width="21" height="21" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 19h16"/>
+            <rect x="5.5" y="11" width="3" height="8" rx="1"/>
+            <rect x="10.5" y="6" width="3" height="13" rx="1"/>
+            <rect x="15.5" y="9" width="3" height="10" rx="1"/>
+          </svg>
+          <span>Budget</span>
+        </button>
+      </nav>
+      <button type="button" class="dock-fab" id="fabAddExpense" aria-label="Ajouter une dépense" title="Ajouter une dépense">
+        <svg class="ic" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- BOTTOM SHEET : SAISIE EXPRESS (APPLE PAY STYLE) -->
+  <div class="sheet-wrap" id="quickAddSheet" role="dialog" aria-modal="true" aria-labelledby="quickAddTitle" hidden>
+    <button type="button" class="sheet-scrim" id="quickAddScrim" aria-label="Fermer"></button>
+    <div class="sheet-box">
+      <div class="sheet-grabber" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <h2 id="quickAddTitle">Nouvelle dépense</h2>
+        <button type="button" class="sheet-close" id="quickAddCloseBtn" aria-label="Fermer">
+          <svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="addForm" class="sheet-body" novalidate>
+        <div class="amount-hero-box">
+          <input type="text" inputmode="decimal" autocomplete="off" id="addAmt" placeholder="0" aria-label="Montant en euros">
+          <span class="amount-curr">€</span>
+          <button type="button" class="clear-amt-btn" id="clearAmtBtn" aria-label="Effacer le montant" hidden>
+            <svg class="ic" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <div class="quick-amts" role="group" aria-label="Montants rapides">
+          <button type="button" class="qamt-btn" data-qamt="5">+5 €</button>
+          <button type="button" class="qamt-btn" data-qamt="10">+10 €</button>
+          <button type="button" class="qamt-btn" data-qamt="20">+20 €</button>
+          <button type="button" class="qamt-btn" data-qamt="50">+50 €</button>
+        </div>
+
+        <input type="text" class="text-input" autocomplete="off" id="addNote" placeholder="Note facultative (ex. Carrefour, café…)" aria-label="Note facultative">
+
+        <p class="form-err" id="addHint" hidden></p>
+
+        <button type="submit" class="btn" id="quickAddPrimaryBtn" hidden>Ajouter</button>
+
+        <div class="sheet-group">
+          <span class="sheet-label">Toucher une enveloppe pour enregistrer</span>
+          <div class="env-pick-grid" id="addChips" role="group" aria-label="Choisir l'enveloppe"></div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- BOTTOM SHEET : AJUSTER UNE ENVELOPPE -->
+  <div class="sheet-wrap" id="envelopeSheet" role="dialog" aria-modal="true" aria-labelledby="envSheetTitle" hidden>
+    <button type="button" class="sheet-scrim" id="envSheetScrim" aria-label="Fermer"></button>
+    <div class="sheet-box">
+      <div class="sheet-grabber" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <h2 id="envSheetTitle">Ajuster</h2>
+        <button type="button" class="sheet-close" id="envSheetCloseBtn" aria-label="Fermer">
+          <svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="envAdjustForm" class="sheet-body" novalidate>
+        <p class="section-sub" id="envSheetSub"></p>
+        <div class="form-group">
+          <label for="envSheetInput" class="sheet-label">Total dépensé ce cycle</label>
+          <div class="input-eur-wrap">
+            <input type="text" inputmode="decimal" autocomplete="off" id="envSheetInput" class="text-input">
+            <span>€</span>
+          </div>
+        </div>
+        <div class="sheet-actions-stack">
+          <button type="submit" class="btn">Enregistrer le total</button>
+          <button type="button" class="ghost-btn is-danger" id="envSheetZeroBtn">Remettre à 0 €</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- BOTTOM SHEET : DÉCOUVERT -->
+  <div class="sheet-wrap" id="overdraftSheet" role="dialog" aria-modal="true" aria-labelledby="overdraftTitle" hidden>
+    <button type="button" class="sheet-scrim" id="overdraftScrim" aria-label="Fermer"></button>
+    <div class="sheet-box">
+      <div class="sheet-grabber" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <h2 id="overdraftTitle">Découvert</h2>
+        <button type="button" class="sheet-close" id="overdraftCloseBtn" aria-label="Fermer">
+          <svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="overdraftEdit" class="sheet-body" novalidate>
+        <p class="section-sub">Ce montant est automatiquement déduit de ton reste à dépenser.</p>
+        <div class="input-eur-wrap">
+          <input type="text" inputmode="decimal" autocomplete="off" id="overdraftIn" class="text-input" placeholder="0" aria-label="Montant du découvert en euros">
+          <span>€</span>
+        </div>
+        <div class="sheet-actions-stack">
+          <button type="submit" class="btn">Valider</button>
+          <button type="button" class="ghost-btn" id="overdraftZeroBtn">Remettre à 0 €</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- BOTTOM SHEET : AJOUT / ÉDITION LIGNE BUDGET -->
+  <div class="sheet-wrap" id="budgetItemSheet" role="dialog" aria-modal="true" aria-labelledby="budgetSheetTitle" hidden>
+    <button type="button" class="sheet-scrim" id="budgetSheetScrim" aria-label="Fermer"></button>
+    <div class="sheet-box">
+      <div class="sheet-grabber" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <h2 id="budgetSheetTitle">Modifier la ligne</h2>
+        <button type="button" class="sheet-close" id="budgetSheetCloseBtn" aria-label="Fermer">
+          <svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="budgetItemForm" class="sheet-body" novalidate>
+        <div class="form-group">
+          <label for="bItemName" class="sheet-label">Nom</label>
+          <input type="text" id="bItemName" class="text-input" autocomplete="off" placeholder="Ex. Loyer, Courses, Salaire…" required>
+        </div>
+        <div class="form-group">
+          <label for="bItemAmt" class="sheet-label">Montant mensuel</label>
+          <div class="input-eur-wrap">
+            <input type="text" inputmode="decimal" id="bItemAmt" class="text-input" autocomplete="off" placeholder="0" required>
+            <span>€</span>
+          </div>
+        </div>
+        <div class="form-group" id="bItemGroupWrap" hidden>
+          <span class="sheet-label">Catégorie</span>
+          <div class="type-chips" id="bItemGroupChips" role="group" aria-label="Catégorie de charge fixe"></div>
+        </div>
+        <div class="sheet-actions-stack">
+          <button type="submit" class="btn" id="bItemSubmitBtn">Enregistrer</button>
+          <button type="button" class="ghost-btn is-danger" id="bItemDeleteBtn" hidden>Supprimer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- BOTTOM SHEET : RÉGLAGES -->
+  <div class="sheet-wrap" id="settingsSheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
+    <button type="button" class="sheet-scrim" id="settingsScrim" aria-label="Fermer"></button>
+    <div class="sheet-box">
+      <div class="sheet-grabber" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <h2 id="settingsTitle">Réglages</h2>
+        <button type="button" class="sheet-close" id="settingsCloseBtn" aria-label="Fermer">
+          <svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="sheet-body">
+        <div class="sheet-group">
+          <span class="sheet-label">Apparence</span>
+          <div class="seg three" role="group" aria-label="Thème de l’application">
+            <button type="button" data-look="auto" aria-pressed="true">Auto</button>
+            <button type="button" data-look="light" aria-pressed="false">Clair</button>
+            <button type="button" data-look="dark" aria-pressed="false">Sombre</button>
+          </div>
+        </div>
+        <div class="grouped-list">
+          <button type="button" class="list-row" id="menuExportBtn">
+            <span class="list-row-ic">
+              <svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 19h14"/></svg>
+            </span>
+            <span class="list-row-txt"><strong>Exporter</strong><small id="bkHint">Sauvegarde JSON</small></span>
+            <svg class="ic chev" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+          </button>
+          <button type="button" class="list-row" id="menuImportBtn">
+            <span class="list-row-ic">
+              <svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M5 19h14"/></svg>
+            </span>
+            <span class="list-row-txt"><strong>Importer</strong><small>Charger une sauvegarde JSON</small></span>
+            <svg class="ic chev" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+          </button>
+        </div>
+        <div class="grouped-list">
+          <button type="button" class="list-row is-danger" id="resetBtn">
+            <span class="list-row-ic">
+              <svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+            </span>
+            <span class="list-row-txt"><strong>Réinitialiser l’app</strong><small>Valeurs de départ</small></span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM SHEET : CONFIRMATION iOS -->
+  <div class="sheet-wrap is-top" id="confirmSheet" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" hidden>
+    <button type="button" class="sheet-scrim" id="confirmScrim" aria-label="Annuler"></button>
+    <div class="sheet-box">
+      <div class="sheet-grabber" aria-hidden="true"></div>
+      <div class="sheet-confirm-content">
+        <h2 id="confirmTitle"></h2>
+        <p id="confirmMsg"></p>
+      </div>
+      <div class="sheet-actions-stack">
+        <button type="button" class="btn" id="confirmOkBtn">Confirmer</button>
+        <button type="button" class="ghost-btn" id="confirmCancelBtn">Annuler</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    var hadSW = !!navigator.serviceWorker.controller, reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!hadSW || reloaded) return;
+      reloaded = true;
+      location.reload();
+    });
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function (reg) {
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') reg.update().catch(function () {});
+      });
+    }).catch(function () {});
+  });
+}
+</script>
+</body>
+</html>
